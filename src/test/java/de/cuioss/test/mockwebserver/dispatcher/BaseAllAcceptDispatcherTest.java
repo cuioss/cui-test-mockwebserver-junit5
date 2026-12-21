@@ -19,7 +19,7 @@ import mockwebserver3.RecordedRequest;
 import org.junit.jupiter.api.Test;
 
 import static de.cuioss.test.mockwebserver.dispatcher.EndpointAnswerHandlerTest.assertMockResponse;
-import static de.cuioss.test.mockwebserver.dispatcher.HttpMethodMapper.*;
+import static de.cuioss.test.mockwebserver.dispatcher.HttpMethodMapper.GET;
 import static jakarta.servlet.http.HttpServletResponse.*;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
