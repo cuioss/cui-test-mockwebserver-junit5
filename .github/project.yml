@@ -28,7 +28,6 @@ github-automation:
 
 consumers:
   - cuioss-parent-pom:version.cui.test.mockwebserver
-  - nifi-extensions:version.cui.test.mockwebserver
 
 dependency-propagation:
   group-id: de.cuioss.test
