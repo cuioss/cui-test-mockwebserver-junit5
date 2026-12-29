@@ -38,10 +38,9 @@ itself is quick, but Maven Central propagation and the GitHub release publish la
 ```yaml
 consumers:
   - cuioss-parent-pom:version.cui.test.mockwebserver
-  - nifi-extensions:version.cui.test.mockwebserver
 ```
 
-After the release lands, the org automation opens bump PRs in those repos. That is
+After the release lands, the org automation opens a bump PR in each listed repo. That is
 follow-on automation, **not** part of this skill — but say so in the final report so the
 operator expects them. A `cuioss-parent-pom` bump additionally needs **its own release**
 before the wider org picks the change up.
@@ -89,9 +88,6 @@ git checkout main && git pull --ff-only origin main
 ```
 
 ### Step 4 — Create the release branch
-
-The Maven CI workflow only triggers on `main, "feature/*", "fix/*", "chore/*", "release/*", "dependabot/**"`. Any other prefix skips the `build`
-check and blocks the merge:
 
 ```bash
 git checkout -b chore/release_<version>
@@ -141,9 +137,8 @@ gh pr checks <pr#> --repo cuioss/cui-test-mockwebserver-junit5 --watch
   ```bash
   gh api --paginate repos/cuioss/cui-test-mockwebserver-junit5/pulls/<pr#>/comments
   ```
-- **Unresolved review threads block the merge.** A PR can show every check green and still
-  report `BLOCKED` purely because a bot thread is open. Do not misread that as a
-  branch-protection or approval problem.
+- **Resolve every thread before merging.** The `main` ruleset does not require it, so nothing
+  else stops a merge with open threads.
   ```bash
   gh api graphql --paginate -f query='query($endCursor:String){repository(owner:"cuioss",name:"cui-test-mockwebserver-junit5"){pullRequest(number:<pr#>){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved}}}}}'
   gh api graphql -f query='mutation{resolveReviewThread(input:{threadId:"<id>"}){thread{isResolved}}}'
@@ -153,7 +148,8 @@ gh pr checks <pr#> --repo cuioss/cui-test-mockwebserver-junit5 --watch
 
 ### Step 9 — Merge → the release starts automatically
 
-`main` is protected by the active `main-merge-queue` ruleset. The queue owns the merge
+`main` is protected by the active `main-merge-queue` ruleset, so the merge command only
+enqueues the PR; poll until its state is `MERGED`. The queue owns the merge
 strategy and deletes the branch itself (`delete_branch_on_merge=true`), so **never** pass
 `--delete-branch` — it is rejected:
 
@@ -258,16 +254,15 @@ Every count must be `1`. Any count `>1` is an unmerged duplicate — collapse it
 ### Step 13 — Done
 
 Report: released version, release URL, PR number, how many dependency PRs were
-collapsed or dropped, and a reminder that consumer-bump PRs will appear in `cuioss-parent-pom`, `nifi-extensions`.
+collapsed or dropped, and a reminder that a consumer-bump PR will appear in `cuioss-parent-pom`.
 
 ## Critical rules
 
 - The release is triggered by **merging a `.github/project.yml` change** — never hand-run
   Maven release goals.
-- Branch prefix **must** be one CI accepts, or the build check skips and the merge blocks.
 - Never merge a red PR; fix and re-wait.
 - Merge with `gh pr merge <pr#> --squash` — **never** `--delete-branch`; `main` sits
   behind a merge queue that rejects it and deletes the branch itself.
-- Every review comment gets a reply **and** gets resolved — unresolved threads block the merge.
+- Every review comment gets a reply **and** gets resolved before the merge.
 - Verify the published release is **not a draft** and actually resolves from Maven Central.
 - Temporary files go under `.plan/temp/`.
